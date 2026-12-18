@@ -12,13 +12,14 @@ const watch=new IntersectionObserver(entries=>{
   const on=visible>=(row.on ? .18 : .45)
   if(on!==row.on){row.on=on;changed.add(group)}
  }
- changed.forEach(update)
+ changed.forEach(g=>update(g))
 },{threshold:Array.from({length:51},(_,i)=>i/50)})
 function bufferedStart(v){
  if(v.error || v.currentTime>0 || v.readyState===4)return true
  return v.buffered.length && v.buffered.end(0)>=Math.min(v.duration,1.4)
 }
-function start(v,time){
+const touchDevice=navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches
+function start(v,time,group,row){
  if(!v.getAttribute('src')){
   v.muted=true
   v.src=v.dataset.file
@@ -31,13 +32,22 @@ function start(v,time){
  }
  if(!v.paused)return
  if(time && v.readyState && Math.abs(time-v.currentTime)>.08)v.currentTime=time%v.duration
- v.play().catch(()=>{})
+ v.play().catch(error=>{
+  if(error.name!=='NotAllowedError' || group.paused || row.blocked || !v.paused)return
+  if(!row.on || !v.getClientRects().length)return
+  row.blocked=true
+  update(group)
+ })
 }
-function update(group){
+function update(group,direct=false){
+ let playing=false, blocked=false
  for(const row of group.rows.values()){
+  const stopped=group.paused || row.blocked || group.folded || document.hidden
+  if(row.on && row.blocked)blocked=true
   const time=row.clips.find(v=>!v.paused)?.currentTime||0
-  // Start each pair from the same timestamp with a small buffer for the teaser.
-  if(row.sync && row.on && !group.folded && !group.paused && !document.hidden && row.clips[0].getClientRects().length){
+  // Mobile browsers may defer loading until play(). A tap must also reach
+  // play() synchronously, before the browser expires the user gesture.
+  if(!touchDevice && !direct && row.sync && row.on && !stopped && row.clips[0].getClientRects().length){
    for(const v of row.clips){
     if(v.getAttribute('src'))continue
     v.muted=true
@@ -48,14 +58,28 @@ function update(group){
    if(row.teaser && !row.clips.every(bufferedStart))continue
   }
   for(const v of row.clips){
-   if(group.paused||group.folded||document.hidden||!row.on||!v.getClientRects().length)v.pause()
-   else start(v,time)
+   if(stopped || !row.on || !v.getClientRects().length)v.pause()
+   else {
+    start(v,time,group,row)
+    playing ||= !v.paused
+   }
   }
  }
  const b=group.button
- b.title=group.paused?'Play videos':'Pause videos'
+ group.playing=playing && !blocked
+ b.title=group.playing?'Pause videos':'Play videos'
  b.setAttribute('aria-label',b.title)
- b.textContent=group.paused?'▶':'Ⅱ'
+ b.textContent=group.playing?'Ⅱ':'▶'
+}
+function resume(g){
+ g.paused=false
+ // A newly selected panel hasn't reached IntersectionObserver yet.
+ for(const [box,row] of g.rows){
+  row.blocked=false
+  const r=box.getBoundingClientRect()
+  row.on=r.height>0 && r.top<innerHeight && r.bottom>0
+ }
+ update(g,true)
 }
 // The visible video is the clock. Buffering, pausing and scrolling away
 // therefore stop the progress indicator and do not use up viewing time.
@@ -104,7 +128,8 @@ function playlist(root,g,buttons){
    const match=query(root.parentElement,'.baselines .choices button').find(t=>t.textContent===buttons[i].textContent)
    if(match && (!automatic || !match.closest('details').open) && match.getAttribute('aria-pressed')!=='true')match.click()
   }
-  update(g)
+  if(!automatic && !g.paused && !g.folded)resume(g)
+  else update(g)
   paint()
  }
  buttons.forEach((button,i)=>{
@@ -150,6 +175,8 @@ for(const root of query(document,'[data-group]')){
   })
  }
  for(const v of query(root,'video[data-file]')){
+  v.defaultMuted=v.muted=v.playsInline=true
+  v.addEventListener('click',()=>{if(v.paused)resume(g)})
   const row=v.closest('.pair,.flow,.array,[data-sync]')
   if(row?.dataset.rate)v.defaultPlaybackRate=v.playbackRate=Number(row.dataset.rate)
   const box=row
@@ -164,12 +191,15 @@ for(const root of query(document,'[data-group]')){
   g.rows.get(box).clips.push(v)
  }
  for(const row of g.rows.keys())watch.observe(row)
- g.button.onclick=()=>{g.paused=!g.paused;update(g)}
+ g.button.onclick=()=>{
+  if(!g.playing)resume(g)
+  else {g.paused=true;update(g)}
+ }
  const choices=query(root,'.choices button')
  if(choices.length>1)playlist(root,g,choices)
  update(g)
 }
-document.addEventListener('visibilitychange',()=>groups.forEach(update))
+document.addEventListener('visibilitychange',()=>groups.forEach(g=>update(g)))
 setInterval(()=>{
  if(document.hidden)return
  for(const g of groups.values()){
