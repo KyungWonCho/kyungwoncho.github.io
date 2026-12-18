@@ -11,7 +11,7 @@
 .aligned figure{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}
 .unfolding>figure,.unfolding>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-items:center;gap:12px;min-width:0}
 .unfolding>figure figcaption,.aligned+p{align-self:start}
-.unfolding>figure video,.aligned{margin:auto}
+.unfolding>figure clip-frame,.aligned{margin:auto}
 .unfolding>figure figcaption,.aligned+p{min-height:2.8em;max-width:54ch;margin-inline:auto;text-wrap:balance}
 .noise-pair{margin-top:24px;align-items:stretch}
 .experiment{display:flex;flex-direction:column}
@@ -25,7 +25,7 @@
 .triplet>div:first-of-type{position:relative}
 .triplet>div:first-of-type:after{content:'→';position:absolute;left:100%;width:25%;text-align:center;top:50%;transform:translateY(-50%);color:var(--soft)}
 .noise-fit{position:relative;align-self:stretch}
-.noise-fit video{position:absolute;inset:0;height:100%;object-fit:contain}
+.noise-fit clip-frame{position:absolute;inset:0;height:100%;object-fit:contain}
 .noise-key,.noise-key span{display:inline-flex;align-items:center;justify-content:center}
 .noise-key{gap:.65em;flex-wrap:wrap;row-gap:0}
 .noise-key span:before{content:'';width:.66em;height:.66em;margin-right:.3em;border-radius:50%;background:#90bde3;border:1px solid #587a99}
@@ -46,7 +46,7 @@
 .loop-grid{position:relative;display:grid;grid-template-columns:45% 7% 48%;align-items:start}
 .sp-h{font-size:18px;font-weight:630;margin-bottom:12px}
 .mani{position:relative;margin-top:4cqw}
-.pose-film{aspect-ratio:1480/850}
+
 .loop-cap{margin-top:6px;display:grid;grid-template-columns:1fr 30%;column-gap:4%;align-content:start;min-height:118px}
 .loop-cap .lc-text{max-width:none}
 .loop-cap .lc-title{grid-column:1}
@@ -156,17 +156,17 @@
 .views,.reps{display:grid;text-align:center;align-items:start}
 .views{grid-template-columns:1fr 1fr;gap:4%;width:84%;margin:auto}
 .views h4{font-size:clamp(18px,1.92cqw,23px);text-wrap:balance}
-.views video{height:clamp(200px,min(26cqw,32svh),325px);width:100%;margin-top:7px}
+.views clip-frame{height:clamp(200px,min(26cqw,32svh),325px);width:100%;margin-top:7px}
 .reps{grid-template-columns:35fr 24fr 35fr;gap:3%;margin-top:16px}
 .unfolding h5,.repr h5{margin:0;line-height:1.25;font-size:clamp(17px,1.55vw,21px);font-weight:600;letter-spacing:-.025em}
 .repr-media{display:flex;justify-content:center;gap:1cqw;margin:8px 0 5px}
 .repr-media figure{width:min(16.8cqw,max(116px,20svh));flex:none}
-.repr-media video{aspect-ratio:1}
+.repr-media clip-frame{aspect-ratio:1}
 #method .repr-media figcaption{font-size:clamp(12px,1.25cqw,14px);margin-top:4px}
 .repr p{margin:auto;color:var(--soft);font-size:var(--small);line-height:1.4;text-wrap:balance}
 @container(max-width:620px){
  .views{width:100%;grid-template-columns:56fr 42fr;gap:2%;align-items:end}
- .views video{height:40cqw}
+ .views clip-frame{height:40cqw}
  .views h4,.repr h5{font-size:clamp(15px,4.3cqw,18px)}
  .reps{display:flex;flex-direction:column;gap:20px;text-align:left}
  .repr{width:100%;display:grid;grid-template-columns:44fr 53fr;column-gap:3%;row-gap:6px;align-items:center}
@@ -175,7 +175,7 @@
  .repr-media{grid-area:1/2/3/3;margin:0;gap:1.5cqw;text-align:center}
  .repr-media figure{width:25.75cqw}
  .repr-media figure:only-child{width:53cqw}
- .repr-media figure:only-child video{width:25.75cqw;margin:auto}
+ .repr-media figure:only-child clip-frame{width:25.75cqw;margin:auto}
  #method .repr-media figcaption{font-size:clamp(11px,3.1cqw,14px)}
 }
 @container(min-width:620.01px){
@@ -199,12 +199,12 @@
 .unfolding h5{align-self:end;text-align:center}
  /* The unfolded template occupies 495 of 1920 pixels, versus 490 of 526 in each map. */
 .aligned{grid-template-columns:41% 27.5% 27.5%;align-self:center}
-.aligned figure video{align-self:center}
+.aligned figure clip-frame{align-self:center}
 #body-map h4{text-wrap:balance}
 .unfold-clip{width:100%}
-.unfold-clip video{display:block}
+.unfold-clip clip-frame{display:block}
 .map-labels{display:grid;grid-template-columns:30% 14.5% 27% 27%;color:var(--soft);text-align:center;line-height:1.4;margin-top:4px}
 .map-labels span:nth-child(2){grid-column:3}
 .map-labels span:last-child{grid-column:4}
 .aligned{grid-template-rows:auto auto}
-.aligned figure:first-child video{aspect-ratio:787.2/784}
+.aligned figure:first-child clip-frame{aspect-ratio:787.2/784}

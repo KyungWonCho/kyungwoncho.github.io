@@ -20,11 +20,12 @@ function bufferedStart(v){
 }
 const touchDevice=navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches
 function start(v,time,group,row){
+ holdStill(v)
  if(!v.getAttribute('src')){
   v.muted=true
   v.src=v.dataset.file
   if(time) {
-   const peer=v.closest('.pair')?.querySelector('video:last-child')
+   const peer=v.closest('.pair')?.querySelector('clip-frame:last-child video')
    v.addEventListener('loadedmetadata',()=>{
     if(peer && peer!==v && !peer.paused)v.currentTime=peer.currentTime%v.duration
    },{once:true})
@@ -51,6 +52,7 @@ function update(group,direct=false){
    for(const v of row.clips){
     if(v.getAttribute('src'))continue
     v.muted=true
+    holdStill(v)
     v.preload='auto'
     v.src=v.dataset.file
    }
@@ -98,6 +100,7 @@ function playlist(root,g,buttons){
    prepared=true
    for(const clip of clips[next()]){
     if(clip.hasAttribute('src'))continue
+    holdStill(clip)
     clip.muted=true
     clip.preload='auto'
     clip.src=clip.dataset.file
@@ -239,14 +242,44 @@ document.querySelector('#copy').onclick=async function(){
  clearTimeout(copyTimer)
  copyTimer=setTimeout(()=>{label.textContent='Copy';this.classList.remove('copied')},2000)
 }
+// Safari can clear its native poster before the first frame is composited.
+// Keep a separate still in the same crop until the video has a painted frame.
+function holdStill(v){
+ const box=v.parentElement
+ if(box.classList.contains('still') || box.dataset.shown)return
+ if(!v.poster)v.poster=v.dataset.still
+ box.style.setProperty('--still','url("'+v.poster+'")')
+ box.classList.add('still')
+ function reveal(){
+  if(v.readyState<2 || (v.paused && !v.currentTime))return
+  box.dataset.shown='1'
+  box.classList.remove('still')
+  box.style.removeProperty('--still')
+  v.removeEventListener('playing',fallback)
+  v.removeEventListener('timeupdate',progress)
+ }
+ function fallback(){
+  requestAnimationFrame(()=>requestAnimationFrame(reveal))
+ }
+ function progress(){
+  if(v.currentTime>0 && !v.seeking)fallback()
+ }
+ // Some WebKit builds expose the frame callback but don't dispatch it.
+ v.addEventListener('playing',fallback)
+ v.addEventListener('timeupdate',progress)
+ v.requestVideoFrameCallback?.(()=>requestAnimationFrame(reveal))
+}
 const posters=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
   if(!isIntersecting)continue
-  target.poster=target.dataset.still
+  holdStill(target)
   posters.unobserve(target)
  }
-},{rootMargin:'750px 0px'})
-for(const v of query(document,'[data-still]'))posters.observe(v)
+},{rootMargin:'950px 0px'})
+for(const v of query(document,'clip-frame video')){
+ if(v.poster)holdStill(v)
+ else posters.observe(v)
+}
 const sections=query(document,'.menu a').map(link=>[link,document.querySelector(link.hash)])
 let active
 function place(){
@@ -299,7 +332,7 @@ document.addEventListener('keydown',e=>{
 // The center template fills with positions before the normal map appears.
 const unfolding=document.querySelector('.unfold-clip video')
 if(unfolding){
- const [,center,normal]=query(unfolding.parentElement,'.map-labels span')
+ const [,center,normal]=query(unfolding.closest('.unfold-clip'),'.map-labels span')
  function labelMaps(){
   const label=unfolding.currentTime<5.3?'Template':'Position map'
   if(center.textContent!==label)center.textContent=label
