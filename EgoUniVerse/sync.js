@@ -35,6 +35,10 @@ function stopRow(row){
  row.waiting=false
  for(const v of row.clips)v.pause()
 }
+function rewindRow(row){
+ stopRow(row)
+ for(const v of row.clips)if(v.currentTime)v.currentTime=0
+}
 function ready(v){
  return !v.seeking && (v.readyState>=3 || v.ended)
 }
@@ -127,8 +131,7 @@ function playlist(root,g,buttons){
   index=i
   round=0
   prepared=false
-  stopRow(rowsByClip.get(leaders[old]))
-  for(const v of clips[old])if(v.currentTime)v.currentTime=0
+  rewindRow(rowsByClip.get(leaders[old]))
   buttons[old].style.removeProperty('--played')
   buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
   panels.forEach((p,k)=>p.hidden=k!==i)
@@ -145,7 +148,6 @@ function playlist(root,g,buttons){
  buttons.forEach((button,i)=>{
   button.onclick=()=>select(i)
   const v=leaders[i]
-  for(const clip of clips[i])clip.loop=false
   for(const event of ['playing','pause','seeked'])v.addEventListener(event,()=>{
    if(i===index)tick()
   })
@@ -153,8 +155,7 @@ function playlist(root,g,buttons){
    if(i!==index || !v.ended)return
    if(round+1===rounds){select(next(),true);return}
    round++
-   stopRow(rowsByClip.get(v))
-   for(const peer of clips[i])peer.currentTime=0
+   rewindRow(rowsByClip.get(v))
    update(g)
    paint()
   })
@@ -189,6 +190,7 @@ for(const root of query(document,'[data-group]')){
   })
  }
  for(const v of query(root,'video[data-file]')){
+  v.loop=false
   v.defaultMuted=v.muted=v.playsInline=true
   v.addEventListener('click',()=>{if(v.paused)resume(g)})
   const box=v.closest('.pair,.flow,.array,[data-sync]')
@@ -214,6 +216,16 @@ for(const root of query(document,'[data-group]')){
  }
  const choices=query(root,'.choices button')
  if(choices.length>1)playlist(root,g,choices)
+ else for(const row of g.rows.values()){
+  // Native looping lets each decoder wrap independently. Rewind the entire
+  // row from one ended event and reuse the same startup synchronization.
+  const leader=row.clips[0]
+  leader.addEventListener('ended',()=>{
+   if(!leader.ended)return
+   rewindRow(row)
+   update(g)
+  })
+ }
  update(g)
 }
 document.addEventListener('visibilitychange',()=>groups.forEach(g=>update(g)))
