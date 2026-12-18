@@ -14,63 +14,76 @@ const watch=new IntersectionObserver(entries=>{
  }
  changed.forEach(g=>update(g))
 },{threshold:Array.from({length:51},(_,i)=>i/50)})
-function bufferedStart(v){
- if(v.error || v.currentTime>0 || v.readyState===4)return true
- return v.buffered.length && v.buffered.end(0)>=Math.min(v.duration,1.4)
-}
-const touchDevice=navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches
-function start(v,time,group,row){
+const rowsByClip=new WeakMap()
+const releaseStill=new WeakMap()
+function loadClip(v){
+ if(v.hasAttribute('src'))return
  holdStill(v)
- if(!v.getAttribute('src')){
-  v.muted=true
-  v.src=v.dataset.file
-  if(time) {
-   const peer=v.closest('.pair')?.querySelector('clip-frame:last-child video')
-   v.addEventListener('loadedmetadata',()=>{
-    if(peer && peer!==v && !peer.paused)v.currentTime=peer.currentTime%v.duration
-   },{once:true})
-  }
- }
- if(!v.paused)return
- if(time && v.readyState && Math.abs(time-v.currentTime)>.08)v.currentTime=time%v.duration
+ v.preload='auto'
+ v.src=v.dataset.file
+}
+function playClip(v,g,row){
+ if(!v.paused || v.ended)return
  v.play().catch(error=>{
-  if(error.name!=='NotAllowedError' || group.paused || row.blocked || !v.paused)return
-  if(!row.on || !v.getClientRects().length)return
+  if(error.name!=='NotAllowedError' || !row.active || row.blocked || !v.paused)return
   row.blocked=true
-  update(group)
+  update(g)
  })
 }
-function update(group,direct=false){
+function stopRow(row){
+ row.active=false
+ row.waiting=false
+ for(const v of row.clips)v.pause()
+}
+function ready(v){
+ return !v.seeking && (v.readyState>=3 || v.ended)
+}
+function syncRow(g,row){
+ const clips=row.clips.filter(v=>!v.error)
+ if(!clips.length)return false
+ if(!row.active){
+  row.active=true
+  row.waiting=true
+  row.time=clips[0].currentTime
+  // Assign every source in one task, before asking any decoder to play.
+  clips.forEach(loadClip)
+ }
+ if(row.waiting){
+  // Safari may require play() to fetch data. Prime slow decoders immediately
+  // but park ready peers on the common frame until the whole row can play.
+  if(!clips.every(ready)){
+   for(const v of clips){
+    if(!ready(v) && !v.seeking)playClip(v,g,row)
+    else if(!v.paused)v.pause()
+   }
+   return true
+  }
+  const ahead=clips.filter(v=>!v.ended && Math.abs(v.currentTime-row.time)>.025)
+  if(ahead.length){
+   for(const v of clips)v.pause()
+   for(const v of ahead)v.currentTime=row.time
+   return true
+  }
+  row.waiting=false
+ }
+ for(const v of clips)playClip(v,g,row)
+ return true
+}
+function update(group){
  let playing=false, blocked=false
- for(const row of group.rows.values()){
-  const stopped=group.paused || row.blocked || group.folded || document.hidden
-  if(row.on && row.blocked)blocked=true
-  const time=row.clips.find(v=>!v.paused)?.currentTime||0
-  // Mobile browsers may defer loading until play(). A tap must also reach
-  // play() synchronously, before the browser expires the user gesture.
-  if(!touchDevice && !direct && row.sync && row.on && !stopped && row.clips[0].getClientRects().length){
-   for(const v of row.clips){
-    if(v.getAttribute('src'))continue
-    v.muted=true
-    holdStill(v)
-    v.preload='auto'
-    v.src=v.dataset.file
-   }
-   if(row.clips.some(v=>!v.error && v.readyState<2))continue
-   if(row.teaser && !row.clips.every(bufferedStart))continue
+ for(const [box,row] of group.rows){
+  if(!row.on || group.folded || document.hidden || !box.getClientRects().length){
+   if(row.active)stopRow(row)
+   continue
   }
-  for(const v of row.clips){
-   if(stopped || !row.on || !v.getClientRects().length)v.pause()
-   else {
-    start(v,time,group,row)
-    playing ||= !v.paused
-   }
-  }
+  if(row.blocked)blocked=true
+  if(group.paused || row.blocked)stopRow(row)
+  else if(syncRow(group,row))playing=true
  }
  const b=group.button
  group.playing=playing && !blocked
  b.title=group.playing?'Pause videos':'Play videos'
- b.setAttribute('aria-label',b.title)
+ b.setAttribute('aria-label',b.title+' · '+group.label)
  b.textContent=group.playing?'Ⅱ':'▶'
 }
 function resume(g){
@@ -81,7 +94,7 @@ function resume(g){
   const r=box.getBoundingClientRect()
   row.on=r.height>0 && r.top<innerHeight && r.bottom>0
  }
- update(g,true)
+ update(g)
 }
 // The visible video is the clock. Buffering, pausing and scrolling away
 // therefore stop the progress indicator and do not use up viewing time.
@@ -94,17 +107,13 @@ function playlist(root,g,buttons){
  const next=()=> (index+1)%buttons.length
  function paint(){
   const v=leaders[index]
-  const fraction=(round+(v.duration ? v.currentTime/v.duration : 0))/rounds
+  const row=rowsByClip.get(v)
+  const time=row.waiting ? row.time : v.currentTime
+  const fraction=(round+(v.duration ? time/v.duration : 0))/rounds
   buttons[index].style.setProperty('--played',fraction)
   if(!prepared && fraction>.55 && !v.paused && !navigator.connection?.saveData){
    prepared=true
-   for(const clip of clips[next()]){
-    if(clip.hasAttribute('src'))continue
-    holdStill(clip)
-    clip.muted=true
-    clip.preload='auto'
-    clip.src=clip.dataset.file
-   }
+   clips[next()].forEach(loadClip)
   }
  }
  function tick(){
@@ -118,10 +127,8 @@ function playlist(root,g,buttons){
   index=i
   round=0
   prepared=false
-  for(const v of clips[old]){
-   v.pause()
-   if(v.currentTime)v.currentTime=0
-  }
+  stopRow(rowsByClip.get(leaders[old]))
+  for(const v of clips[old])if(v.currentTime)v.currentTime=0
   buttons[old].style.removeProperty('--played')
   buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
   panels.forEach((p,k)=>p.hidden=k!==i)
@@ -146,7 +153,8 @@ function playlist(root,g,buttons){
    if(i!==index || !v.ended)return
    if(round+1===rounds){select(next(),true);return}
    round++
-   for(const peer of clips[i]){peer.pause();peer.currentTime=0}
+   stopRow(rowsByClip.get(v))
+   for(const peer of clips[i])peer.currentTime=0
    update(g)
    paint()
   })
@@ -169,6 +177,9 @@ function playlist(root,g,buttons){
 }
 for(const root of query(document,'[data-group]')){
  const g={paused:reduced,button:root.querySelector('.play'),rows:new Map()}
+ const section=root.closest('section')
+ const name=root.id==='overview' ? 'Overview' : root.querySelector('h2,h3,h4').textContent
+ g.label=root.matches('details') ? section.querySelector('h3').textContent+' · '+name : name
  groups.set(root,g)
  if(root.matches('details')){
   g.folded=!root.open
@@ -180,18 +191,21 @@ for(const root of query(document,'[data-group]')){
  for(const v of query(root,'video[data-file]')){
   v.defaultMuted=v.muted=v.playsInline=true
   v.addEventListener('click',()=>{if(v.paused)resume(g)})
-  const row=v.closest('.pair,.flow,.array,[data-sync]')
-  if(row?.dataset.rate)v.defaultPlaybackRate=v.playbackRate=Number(row.dataset.rate)
-  const box=row
-  if(!g.rows.has(box))g.rows.set(box,{on:false,clips:[],teaser:root.id==='overview',sync:root.id==='overview'||box.matches('[data-sync]') || !!box.closest('.panel')})
-  if(g.rows.get(box).teaser){
-   v.addEventListener('progress',()=>{if(v.paused && !v.currentTime)update(g)})
-   v.addEventListener('canplaythrough',()=>update(g))
-  }
-  if(g.rows.get(box).sync){
-   for(const event of ['loadeddata','canplay','error'])v.addEventListener(event,()=>update(g))
-  }
-  g.rows.get(box).clips.push(v)
+  const box=v.closest('.pair,.flow,.array,[data-sync]')
+  if(box.dataset.rate)v.defaultPlaybackRate=v.playbackRate=Number(box.dataset.rate)
+  if(!g.rows.has(box))g.rows.set(box,{on:false,clips:[]})
+  const row=g.rows.get(box)
+  row.clips.push(v)
+  rowsByClip.set(v,row)
+  for(const event of ['canplay','playing','seeked','error'])v.addEventListener(event,()=>{
+   if(row.active && (row.waiting || v.error))update(g)
+  })
+  v.addEventListener('waiting',()=>{
+   if(!row.active || row.waiting || v.seeking || ready(v) || v.paused)return
+   row.time=v.currentTime
+   row.waiting=true
+   update(g)
+  })
  }
  for(const row of g.rows.keys())watch.observe(row)
  g.button.onclick=()=>{
@@ -208,17 +222,17 @@ setInterval(()=>{
  for(const g of groups.values()){
   if(g.paused)continue
   for(const row of g.rows.values()){
-   if(!row.on)continue
+   if(!row.active || row.waiting)continue
    const [ref,...others]=row.clips.filter(v=>!v.paused&&v.readyState>=2&&!v.seeking)
    if(!ref)continue
    for(const v of others){
     if(Math.abs(v.duration-ref.duration)>.15)continue
     const d=Math.abs(v.currentTime-ref.currentTime)
-    if(Math.min(d,Math.abs(v.duration-d))>(row.sync ? .066 : .105) && ref.currentTime<v.duration && !v.seeking)v.currentTime=ref.currentTime
+    if(Math.min(d,Math.abs(v.duration-d))>.055 && ref.currentTime<v.duration && !v.seeking)v.currentTime=ref.currentTime
    }
   }
  }
-},700)
+},250)
 let copyTimer
 document.querySelector('#copy').onclick=async function(){
  const pre=document.querySelector('#bibtex pre')
@@ -251,13 +265,20 @@ function holdStill(v){
  box.style.setProperty('--still','url("'+v.poster+'")')
  box.classList.add('still')
  function reveal(){
-  if(v.readyState<2 || (v.paused && !v.currentTime))return
+  const row=rowsByClip.get(v)
+  if(row && (!row.active || row.waiting))return
+  const peers=row ? row.clips.filter(clip=>!clip.error) : [v]
+  if(peers.some(clip=>clip.readyState<2 || clip.seeking || (clip.paused && !clip.currentTime)))return
+  for(const peer of peers)releaseStill.get(peer)?.()
+ }
+ releaseStill.set(v,()=>{
   box.dataset.shown='1'
   box.classList.remove('still')
   box.style.removeProperty('--still')
   v.removeEventListener('playing',fallback)
   v.removeEventListener('timeupdate',progress)
- }
+  releaseStill.delete(v)
+ })
  function fallback(){
   requestAnimationFrame(()=>requestAnimationFrame(reveal))
  }
