@@ -373,3 +373,21 @@ if(unfolding){
  }
  for(const event of ['timeupdate','seeked','pause'])unfolding.addEventListener(event,labelMaps)
 }
+
+{
+ const button=document.getElementById('theme')
+ const root=document.documentElement
+ function themeState() {
+  const dark=root.dataset.theme==='dark'
+  button.setAttribute('aria-pressed',String(dark))
+  button.title=dark?'Switch to light mode':'Switch to dark mode'
+ }
+ themeState()
+ button.hidden=false
+ button.addEventListener('click',()=>{
+  const mode=root.dataset.theme==='dark'?'light':'dark'
+  root.dataset.theme=mode
+  themeState()
+  try {localStorage.setItem('egouniverse.theme',mode)} catch {}
+ })
+}
