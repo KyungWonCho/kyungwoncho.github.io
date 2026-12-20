@@ -572,11 +572,11 @@ header{position:relative}
 @media(max-width:360px){#theme{right:-10px}#theme svg{width:19px}}
 :root[data-theme=dark]{
  color-scheme:dark;
- --base:#0d131c;--ink:#eef3fa;--muted:#a9b8c9;--blue:#90c5f8;--wash:#1a3047;--line:#344254;
- --copy:#d1dbe7;--author:#c1d7ee;--secondary:#bdcbdc;--rule:#405066;--rule2:#3d5168;
- --outline:#4b5b6c;--track:#36465b;--panel:#1c2633;--play-bg:#263447;--paper:#151f2d;--hover:#31415a;
+ --base:#161b22;--ink:#d7dce3;--muted:#9daaba;--blue:#8bb9e7;--wash:#1a3047;--line:#344254;
+ --copy:#bbc3ce;--author:#b4c9e2;--secondary:#aeb9c7;--rule:#405066;--rule2:#3d5168;
+ --outline:#4b5b6c;--track:#36465b;--panel:#202832;--play-bg:#263447;--paper:#1c232d;--hover:#31415a;
 }
-[data-theme=dark] .links button{background:#202e40}
+[data-theme=dark] .links button{background:#253345;color:var(--ink)}
 [data-theme=dark] .aff span:first-child img{filter:brightness(0) invert(.94)}
 [data-theme=dark] .aff span+span img{content:url(static/images/logo_nvidia_dark.svg)}
 [data-theme=dark] :is(.project-name,.mark) img{filter:brightness(1.8) saturate(.76)}
@@ -606,6 +606,7 @@ header{position:relative}
 
 /* The reconstruction crops retain a white top scanline in all three sources. */
 #motion-maps clip-frame:has(video[data-file*="abl_recon_vector_"]){clip-path:inset(2px 0 0)}
+[data-theme=dark] .map-group clip-frame:has(video:is([data-file*="method_repr_position_map"],[data-file*="method_repr_normal_map"])),
 [data-theme=dark] #body-map .unfolding clip-frame{background:white;clip-path:inset(1px);filter:url(#map-night)}
 [data-theme=dark] .switch-study>figure clip-frame{background:white;clip-path:inset(1px);filter:url(#switch-night)}
 [data-theme=dark] #motion-maps clip-frame:has(video[data-file*="_given_s30"]){
