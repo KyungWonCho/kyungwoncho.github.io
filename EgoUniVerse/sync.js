@@ -16,6 +16,40 @@ const watch=new IntersectionObserver(entries=>{
 },{threshold:Array.from({length:51},(_,i)=>i/50)})
 const rowsByClip=new WeakMap()
 const releaseStill=new WeakMap()
+// Dark mode has its own clips, composited on the dark page color.
+const themed=query(document,'video[data-dark]').map(v=>({v,
+ light:{file:v.dataset.file||v.getAttribute('src'),still:v.getAttribute('poster')||v.dataset.still},
+ dark:{file:v.dataset.dark,still:v.dataset.darkStill}}))
+function themeClips(mode){
+ const page=document.documentElement
+ if((page.dataset.clips||'light')===mode)return
+ page.dataset.clips=mode
+ const changed=new Set()
+ for(const clip of themed){
+  const {v}=clip, {file,still}=clip[mode]
+  const box=v.parentElement, row=rowsByClip.get(v)
+  const time=v.currentTime, running=!v.paused
+  if(v.dataset.file)v.dataset.file=file
+  if(v.dataset.still)v.dataset.still=still
+  if(v.poster)v.poster=still
+  if(box.classList.contains('still'))box.style.setProperty('--still','url("'+v.poster+'")')
+  if(!v.hasAttribute('src'))continue
+  if(row && !row.on){
+   // Off screen: drop the old clip and load the new one when it comes into view.
+   v.removeAttribute('src')
+   v.load()
+   delete box.dataset.shown
+   continue
+  }
+  v.src=file
+  if(time)v.currentTime=time
+  if(!row){if(running)v.play().catch(()=>{});continue}
+  if(row.active && !row.waiting){row.time=time;row.waiting=true}
+  changed.add(groups.get(v.closest('[data-group]')))
+ }
+ changed.forEach(update)
+}
+themeClips(document.documentElement.dataset.theme==='dark'?'dark':'light')
 function loadClip(v){
  if(v.hasAttribute('src'))return
  holdStill(v)
@@ -387,6 +421,7 @@ if(unfolding){
  button.addEventListener('click',()=>{
   const mode=root.dataset.theme==='dark'?'light':'dark'
   root.dataset.theme=mode
+  themeClips(mode)
   themeState()
   try {localStorage.setItem('egouniverse.theme',mode)} catch {}
  })

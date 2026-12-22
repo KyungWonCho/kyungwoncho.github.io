@@ -612,3 +612,36 @@ header{position:relative}
 [data-theme=dark] #motion-maps clip-frame:has(video[data-file*="_given_s30"]){
  background:white;clip-path:inset(1px);filter:url(#body-night)
 }
+
+/* Dark mode */
+:root[data-theme=dark]{
+ --base:#18181b;--ink:#ededf0;--copy:#d2d2d8;--secondary:#b9b9c1;--muted:#a3a3ac;--author:#e0e0e5;
+ --blue:#8dbdf5;--wash:#1f3552;
+ --line:#34343a;--rule:#45454d;--rule2:#45454d;--outline:#52525c;--track:#45454d;
+ --panel:#26262a;--play-bg:#2e2e34;--paper:#222226;--hover:#38383f
+}
+[data-theme=dark] .links button{background:#2e2e34;color:var(--ink)}
+[data-theme=dark] .body-switch{background:#4a4a54}
+/* Clips in dark/ are already composited on this background. */
+:root[data-theme=dark] clip-frame:has(video:is([data-file^="dark/"],[src^="dark/"])){background:var(--base)!important;filter:none!important;clip-path:none!important}
+:root[data-theme=dark] .choices button:not([aria-pressed=true]){border-color:#4e4e58}
+:root[data-theme=dark] clip-frame:has(video[data-file*="method_repr_body_rendering"]){outline:1px solid #55555f;outline-offset:0;overflow:visible}
+/* Legend dot in the style of the clean body */
+:root[data-theme=dark] .noise-key span:last-child::before{background:#545454!important;border-color:transparent;box-shadow:0 0 0 1.5px #e6e8ec!important}
+/* Black corners of the round egocentric view */
+:root[data-theme=dark] :is(clip-frame.fish,clip-frame.lift)::after{content:"";position:absolute;inset:-1px;z-index:2;pointer-events:none}
+:root[data-theme=dark] clip-frame.fish{container-type:size}
+:root[data-theme=dark] clip-frame.fish::after{background:radial-gradient(circle 54.7cqmin at 50% calc(50% - 1cqmin),transparent 99.3%,var(--base) 100%)}
+:root[data-theme=dark] img.fish{clip-path:circle(54.7% at 50% 49%)}
+:root[data-theme=dark] clip-frame.lift{background:var(--base);isolation:isolate}
+:root[data-theme=dark] clip-frame.lift>*{mix-blend-mode:lighten}
+:root[data-theme=dark] clip-frame.lift::after{box-shadow:inset 0 0 0 2.5px var(--base)}
+/* Same compact scene buttons as the results */
+@media(min-width:781px){
+ #pose-labels .choices.scenes{display:flex;flex-wrap:wrap;gap:8px}
+ #pose-labels .choices.scenes button{padding:5px 13px 5px 5px;gap:9px;font-size:15px}
+ #pose-labels .choices.scenes img{width:42px;flex:none}
+}
+/* Black around the body maps */
+:root[data-theme=dark] .mrow .mp[style*="_body"],:root[data-theme=dark] .mrow .mp:last-child{mix-blend-mode:lighten}
+:root[data-theme=dark]:not([data-clips=dark]) video[data-dark]{visibility:hidden}
