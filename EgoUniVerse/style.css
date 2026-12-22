@@ -25,7 +25,7 @@ section,article{scroll-margin:20px}
 header{text-align:center;padding:clamp(16px,1.65vw,32px) 0 clamp(32px,3.3vw,52px)}
 h1,h2{font-family:var(--display);font-weight:610;line-height:1.12;letter-spacing:-.038em}
 h1{font-size:clamp(28px,3.75vw,40px);font-weight:510;line-height:1.16;letter-spacing:-.032em;text-wrap:balance}
-.aff,.aff span,.links,.links button,.mark,.heading,.choices,.choices button{display:flex;align-items:center;justify-content:center}
+.aff,.aff span,.links,.links :is(button,a),.mark,.heading,.choices,.choices button{display:flex;align-items:center;justify-content:center}
 .authors{display:grid;justify-content:center;grid-template-columns:repeat(4,max-content);margin:28px auto 17px;gap:6px clamp(24px,3vw,52px);font-size:clamp(18px,1.6vw,23px);font-weight:490;letter-spacing:-.024em}
 .authors span{white-space:nowrap}
 .authors a{color:var(--author)}
@@ -36,7 +36,7 @@ sup{font-size:.62em;color:var(--muted);line-height:1;margin-left:2px}
 .aff img{height:48px;width:auto;margin-right:8px}
 .aff span+span img{height:31px;margin:0}
 .links{gap:10px;margin-top:22px}
-.links button{gap:8px;padding:10px 16px;background:var(--ink);border-radius:30px;color:white;font-size:15px;font-weight:570}
+.links :is(button,a){gap:8px;padding:10px 16px;background:var(--ink);border-radius:30px;color:white;font-size:15px;font-weight:570}
 .links img{width:18px;height:18px;filter:brightness(0) invert(1)}
 .links span{color:#c5d1e1;font-size:12px;font-weight:420}
 nav{font-size:13px;color:var(--muted);z-index:5}
@@ -217,7 +217,7 @@ footer{margin:38px auto;text-align:right;font-size:14px;color:var(--blue)}
  h1 br{display:none}
  .authors{grid-template-columns:repeat(2,max-content);margin:20px auto 15px;gap:5px 5vw;font-size:clamp(17px,4.4vw,20px)}
  .aff{gap:13px;font-size:clamp(13px,3.6vw,17px)}.aff img{height:clamp(30px,8.8vw,42px);margin-right:4px}.aff span+span img{height:clamp(18px,5.4vw,27px)}
- .links{margin-top:16px;gap:8px}.links button{font-size:14px;gap:5px;padding:9px 12px}.links img{width:16px;height:16px}.links span{font-size:11px}
+ .links{margin-top:16px;gap:8px}.links :is(button,a){font-size:14px;gap:5px;padding:9px 12px}.links img{width:16px;height:16px}.links span{font-size:11px}
 
  #overview h2{font-size:23px}
  .spread{display:block}
@@ -268,14 +268,14 @@ footer{margin:38px auto;text-align:right;font-size:14px;color:var(--blue)}
 }
 @media(max-width:415px){
  .menu>a:first-child{display:none}
- .aff{gap:8px}.links button{padding:9px 8px}
+ .aff{gap:8px}.links :is(button,a){padding:9px 8px}
  .heading label{max-width:84px}
  .take .output:before{content:"→"}.take .output b{margin-right:.12em}
 }
 @media(max-width:360px){
  .menu>a:last-child{display:none}
  .authors{font-size:16px;column-gap:12px}.aff{font-size:12px}
- .links button{flex-wrap:wrap;width:120px}.links span{width:100%}
+ .links :is(button,a){flex-wrap:wrap;width:120px}.links span{width:100%}
  .take .output b,.example .role b{display:block}
  .take .output:before{float:left;margin-left:7px}
 }
@@ -576,7 +576,7 @@ header{position:relative}
  --copy:#bbc3ce;--author:#b4c9e2;--secondary:#aeb9c7;--rule:#405066;--rule2:#3d5168;
  --outline:#4b5b6c;--track:#36465b;--panel:#202832;--play-bg:#263447;--paper:#1c232d;--hover:#31415a;
 }
-[data-theme=dark] .links button{background:#253345;color:var(--ink)}
+[data-theme=dark] .links :is(button,a){background:#253345;color:var(--ink)}
 [data-theme=dark] .aff span:first-child img{filter:brightness(0) invert(.94)}
 [data-theme=dark] .aff span+span img{content:url(static/images/logo_nvidia_dark.svg)}
 [data-theme=dark] :is(.project-name,.mark) img{filter:brightness(1.8) saturate(.76)}
@@ -620,7 +620,7 @@ header{position:relative}
  --line:#34343a;--rule:#45454d;--rule2:#45454d;--outline:#52525c;--track:#45454d;
  --panel:#26262a;--play-bg:#2e2e34;--paper:#222226;--hover:#38383f
 }
-[data-theme=dark] .links button{background:#2e2e34;color:var(--ink)}
+[data-theme=dark] .links :is(button,a){background:#2e2e34;color:var(--ink)}
 [data-theme=dark] .body-switch{background:#4a4a54}
 /* Clips in dark/ are already composited on this background. */
 :root[data-theme=dark] clip-frame:has(video:is([data-file*="dark/"],[src*="dark/"])){background:var(--base)!important;filter:none!important;clip-path:none!important}
