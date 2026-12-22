@@ -623,7 +623,7 @@ header{position:relative}
 [data-theme=dark] .links button{background:#2e2e34;color:var(--ink)}
 [data-theme=dark] .body-switch{background:#4a4a54}
 /* Clips in dark/ are already composited on this background. */
-:root[data-theme=dark] clip-frame:has(video:is([data-file^="dark/"],[src^="dark/"])){background:var(--base)!important;filter:none!important;clip-path:none!important}
+:root[data-theme=dark] clip-frame:has(video:is([data-file*="dark/"],[src*="dark/"])){background:var(--base)!important;filter:none!important;clip-path:none!important}
 :root[data-theme=dark] .choices button:not([aria-pressed=true]){border-color:#4e4e58}
 :root[data-theme=dark] clip-frame:has(video[data-file*="method_repr_body_rendering"]){outline:1px solid #55555f;outline-offset:0;overflow:visible}
 /* Legend dot in the style of the clean body */
